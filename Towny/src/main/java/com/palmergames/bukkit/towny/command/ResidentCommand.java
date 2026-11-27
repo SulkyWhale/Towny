@@ -10,7 +10,6 @@ import com.palmergames.bukkit.towny.TownySettings;
 import com.palmergames.bukkit.towny.TownyUniverse;
 import com.palmergames.bukkit.towny.TownyCommandAddonAPI.CommandType;
 import com.palmergames.bukkit.towny.confirmations.Confirmation;
-import com.palmergames.bukkit.towny.exceptions.NoPermissionException;
 import com.palmergames.bukkit.towny.exceptions.TownyException;
 import com.palmergames.bukkit.towny.object.Resident;
 import com.palmergames.bukkit.towny.object.SpawnType;
@@ -544,7 +543,7 @@ public class ResidentCommand extends BaseCommand implements CommandExecutor {
 		ResidentModeHandler.toggleModes(resident, split, true, false);
 	}
 
-	private boolean clearOrResetResidentModes(Resident resident, String[] split) throws NoPermissionException {
+	private boolean clearOrResetResidentModes(Resident resident, String[] split) throws TownyException {
 		if (split[0].equalsIgnoreCase("clear")) {
 			checkPermOrThrow(resident.getPlayer(), PermissionNodes.TOWNY_COMMAND_RESIDENT_SET_MODE_CLEAR.getNode());
 			ResidentModeHandler.clearModes(resident, true);

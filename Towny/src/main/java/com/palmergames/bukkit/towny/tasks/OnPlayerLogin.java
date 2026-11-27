@@ -10,6 +10,7 @@ import com.palmergames.bukkit.towny.TownyUpdateChecker;
 import com.palmergames.bukkit.towny.event.resident.NewResidentEvent;
 import com.palmergames.bukkit.towny.exceptions.AlreadyRegisteredException;
 import com.palmergames.bukkit.towny.exceptions.NotRegisteredException;
+import com.palmergames.bukkit.towny.exceptions.TownyException;
 import com.palmergames.bukkit.towny.object.Nation;
 import com.palmergames.bukkit.towny.object.Resident;
 import com.palmergames.bukkit.towny.object.Town;
@@ -101,7 +102,13 @@ public class OnPlayerLogin implements Runnable {
 			ResidentUtil.outlawEnteredTown(resident, insideTown, player.getLocation());
 
 		//Schedule to setup default modes when the player has finished loading
-		plugin.getScheduler().runLater(player, () -> ResidentModeHandler.applyDefaultModes(resident, false), 1);
+		plugin.getScheduler().runLater(player, () -> {
+			try {
+				ResidentModeHandler.applyDefaultModes(resident, false);
+			} catch (TownyException ignored) {
+				// Event was canceled
+			}
+		}, 1);
 
 		if (TownyUpdateChecker.shouldShowNotification() && player.hasPermission(PermissionNodes.TOWNY_ADMIN_UPDATEALERTS.getNode())) {
 			ClickEvent clickEvent = ClickEvent.openUrl(TownyUpdateChecker.getUpdateURL());

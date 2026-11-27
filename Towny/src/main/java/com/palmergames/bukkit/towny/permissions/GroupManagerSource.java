@@ -2,6 +2,7 @@ package com.palmergames.bukkit.towny.permissions;
 
 import com.palmergames.bukkit.towny.Towny;
 import com.palmergames.bukkit.towny.TownyUniverse;
+import com.palmergames.bukkit.towny.exceptions.TownyException;
 import com.palmergames.bukkit.towny.object.Resident;
 import com.palmergames.bukkit.towny.object.resident.mode.ResidentModeHandler;
 import com.palmergames.bukkit.util.BukkitTools;
@@ -216,8 +217,12 @@ public class GroupManagerSource extends TownyPermissionSource {
 			Resident resident = TownyUniverse.getInstance().getResident(name);
 			if (resident == null || !resident.isOnline())
 				return;
-			ResidentModeHandler.applyDefaultModes(resident, false);
-			plugin.resetCache(resident.getPlayer());
+			try {
+				ResidentModeHandler.applyDefaultModes(resident, false);
+				plugin.resetCache(resident.getPlayer());
+			} catch (TownyException e) {
+				// Event was canceled
+			}
 		}
 	}
 	

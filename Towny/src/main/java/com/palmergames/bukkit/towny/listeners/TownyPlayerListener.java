@@ -18,6 +18,7 @@ import com.palmergames.bukkit.towny.event.player.PlayerExitsFromTownBorderEvent;
 import com.palmergames.bukkit.towny.event.player.PlayerKeepsExperienceEvent;
 import com.palmergames.bukkit.towny.event.player.PlayerKeepsInventoryEvent;
 import com.palmergames.bukkit.towny.event.teleport.CancelledTownyTeleportEvent.CancelledTeleportReason;
+import com.palmergames.bukkit.towny.exceptions.TownyException;
 import com.palmergames.bukkit.towny.hooks.PluginIntegrations;
 import com.palmergames.bukkit.towny.listeners.version.TownyPaperEvents;
 import com.palmergames.bukkit.towny.object.CommandList;
@@ -200,7 +201,11 @@ public class TownyPlayerListener implements Listener {
 			resident.setGUIPageNum(0);
 			resident.setGUIPages(null);
 
-			resident.clearModes(false);
+			try {
+				resident.clearModes(false, true);
+			} catch (TownyException e) {
+				// Event was canceled.
+			}
 			resident.save();
 
 			if (TownyTimerHandler.isTeleportWarmupRunning()) {

@@ -605,12 +605,16 @@ public class Resident extends TownyObject implements InviteReceiver, EconomyHand
 		return getModes().contains(mode.toLowerCase(Locale.ROOT));
 	}
 
-	public void clearModes() {
+	public void clearModes() throws TownyException {
 		clearModes(true);
 	}
 
-	public void clearModes(boolean notify) {
+	public void clearModes(boolean notify) throws TownyException {
 		ResidentModeHandler.clearModes(this, notify);
+	}
+	
+	public void clearModes(boolean notify, boolean clearOptions) throws TownyException {
+		ResidentModeHandler.clearModes(this, notify, clearOptions);
 	}
 
 	/**

@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.palmergames.bukkit.towny.event.resident.ResidentClearModesEvent;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -135,8 +136,9 @@ public class ResidentModeHandler {
 	 * @param notify     whether to notify the Resident of their new modes.
 	 * @param clearModes whether a resident's nodes are cleared before toggling
 	 *                   happens.
+	 * @throws TownyException when the {@link ResidentClearModesEvent} is canceled.
 	 */
-	public static void toggleModes(Resident resident, String[] names, boolean notify, boolean clearModes) {
+	public static void toggleModes(Resident resident, String[] names, boolean notify, boolean clearModes) throws TownyException {
 		if (clearModes)
 			clearModes(resident, false);
 		for (String mode : names)
@@ -270,11 +272,30 @@ public class ResidentModeHandler {
 	 * Removes all modes from a Resident.
 	 * 
 	 * @param resident Resident to remove the modes from.
-	 * @param notify whether to notify the Resident of their modes being cleared.
+	 * @param notify   whether to notify the Resident of their modes being cleared.
+	 * @throws TownyException when the {@link ResidentClearModesEvent} is canceled.
 	 */
-	public static void clearModes(Resident resident, boolean notify) {
+	public static void clearModes(Resident resident, boolean notify) throws TownyException {
+		clearModes(resident, notify, true);
+	}
+
+	/**
+	 * Removes all modes from a Resident.
+	 * 
+	 * @param resident     Resident to remove the modes from.
+	 * @param notify       whether to notify the Resident of their modes being cleared.
+	 * @param clearOptions whether to clear the options of the modes being cleared.
+	 * @throws TownyException when the {@link ResidentClearModesEvent} is canceled.
+	 */
+	public static void clearModes(Resident resident, boolean notify, boolean clearOptions) throws TownyException {
 		if (!residentModesMap.containsKey(resident))
 			return;
+
+		ResidentClearModesEvent event = new ResidentClearModesEvent(resident, clearOptions);
+		BukkitTools.ifCancelledThenThrow(event);
+
+		if (event.isClearOptions())
+			clearOptions(resident);
 
 		residentModesMap.get(resident).clear();
 		if (notify)
@@ -291,7 +312,13 @@ public class ResidentModeHandler {
 		if (residentModesMap.containsKey(resident))
 			residentModesMap.get(resident).clear();
 
-		Towny.getPlugin().getScheduler().runAsyncLater(() -> applyDefaultModes(resident, notify), 1);
+		Towny.getPlugin().getScheduler().runAsyncLater(() -> {
+			try {
+				applyDefaultModes(resident, notify);
+			} catch (TownyException e) {
+				// Event was canceled
+			}
+		}, 1);
 	}
 
 	/**
@@ -316,11 +343,60 @@ public class ResidentModeHandler {
 		return residentModesMap.entrySet().stream().filter(entry -> entry.getValue().contains(mode)).map(Map.Entry::getKey).toList();
 	}
 
+	/**
+	 * Check if a resident mode is an option resident mode.
+	 *
+	 * @param name The mode name to check.
+	 * @return whether the resident mode is an option resident mode.
+	 */
+	public static boolean isOptionMode(String name) {
+		return isOptionMode(getMode(name));
+	}
+
+	/**
+	 * Check if a resident mode is an option resident mode.
+	 *
+	 * @param mode The mode to check.
+	 * @return whether the resident mode is an option resident mode.
+	 */
+	public static boolean isOptionMode(AbstractResidentMode mode) {
+		return mode instanceof OptionResidentMode<?>;
+	}
+
+	/**
+	 * Get the option for an option resident mode for a resident.
+	 *
+	 * @param optionMode The option resident mode to get the option from.
+	 * @param resident The resident whose option to get.
+	 * @return The option of the resident mode.
+	 * @param <T> The type of the option of the resident mode.
+	 */
 	public static <T> T getModeOption(OptionResidentMode<T> optionMode, Resident resident) {
 		return optionMode.getOption(resident);
 	}
 
-	public static void applyDefaultModes(Resident resident, boolean notify) {
+	/**
+	 * Clear a resident's options for all option resident modes.
+	 *
+	 * @param resident The resident to clear the options.
+	 */
+	public static void clearOptions(Resident resident) {
+		for (AbstractResidentMode mode : residentModesMap.get(resident)) {
+			if (!isOptionMode(mode))
+				continue;
+
+			((OptionResidentMode<?>) mode).clearOptions(resident);
+		}
+	}
+
+	/**
+	 * Applies the default modes to a resident.
+	 *
+	 * @param resident Resident to apply the default modes.
+	 * @param notify whether to notify the Resident of their modes being set to defaults.
+	 * @throws TownyException when the {@link ResidentClearModesEvent} is canceled.
+	 */
+	public static void applyDefaultModes(Resident resident, boolean notify) throws TownyException {
 		// Is the player still available
 		if (resident == null || !resident.isOnline())
 			return;
